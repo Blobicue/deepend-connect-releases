@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none';">
+<meta name="referrer" content="no-referrer">
+<title>Deepend Browser Linux VM &mdash; Zero-Download Sandbox</title>
+<style>
+:root {
+  color-scheme: dark light;
+  --bg: #090d14;
+  --surface: #111827;
+  --surface-2: #162033;
+  --border: rgba(148, 163, 184, 0.18);
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --emerald: #10b981;
+  --emerald-soft: rgba(16, 185, 129, 0.14);
+  --amber: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, 0.14);
+  --rose: #f43f5e;
+  --rose-soft: rgba(244, 63, 94, 0.14);
+  --shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: rgba(15, 23, 42, 0.11);
+    --text: #0f172a;
+    --muted: #475569;
+    --shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  background: radial-gradient(circle at top center, rgba(16, 185, 129, 0.14), transparent 52%), var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  padding: 24px 16px 48px;
+}
+.wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 18px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: var(--shadow);
+}
+.head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap;
+}
+h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+h2 { margin: 0 0 10px; font-size: 1.02rem; }
+.muted { color: var(--muted); font-size: 0.86rem; }
+.badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 600;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+}
+.pill.ok { background: var(--emerald-soft); color: var(--emerald); border-color: rgba(16, 185, 129, 0.34); }
+.pill.warn { background: var(--amber-soft); color: var(--amber); border-color: rgba(245, 158, 11, 0.34); }
+.pill.bad { background: var(--rose-soft); color: var(--rose); border-color: rgba(244, 63, 94, 0.34); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+button, .btn-link {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.86rem;
+  padding: 9px 15px;
+  border-radius: 11px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+button.primary { background: var(--emerald); color: #04130d; border-color: transparent; }
+button.danger { background: var(--rose-soft); color: var(--rose); border-color: rgba(244, 63, 94, 0.34); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+.console {
+  background: #05080f;
+  color: #e2e8f0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  min-height: 260px;
+  max-height: 440px;
+  overflow: auto;
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cmd-row {
+  display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;
+}
+.cmd-row input, dialog input, dialog textarea {
+  flex: 1 1 240px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.84rem;
+}
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.sha-list { display: grid; gap: 6px; font-size: 0.78rem; color: var(--muted); }
+.sha-list code { color: var(--text); word-break: break-all; }
+.local-loader {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px dashed var(--border);
+  display: grid;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+dialog {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+  max-width: 520px;
+  width: calc(100% - 24px);
+  box-shadow: var(--shadow);
+}
+dialog::backdrop { background: rgba(2, 6, 23, 0.72); }
+.field { display: grid; gap: 6px; margin-top: 12px; font-size: 0.84rem; }
+footer { text-align: center; color: var(--muted); font-size: 0.8rem; }
+footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="card">
+    <div class="head">
+      <div>
+        <h1>Deepend Browser Linux VM</h1>
+        <div class="muted">Zero-download offline Alpine Linux 7.4 WebAssembly sandbox &middot; SHA-256 verified before boot</div>
+      </div>
+      <a class="btn-link" href="../">&larr; Desktop Downloads</a>
+    </div>
+
+    <div class="badges" role="status" aria-live="polite">
+      <span class="pill" id="badge-coi">Cross-Origin Isolation: checking&hellip;</span>
+      <span class="pill" id="badge-jspi">WebAssembly JSPI: checking&hellip;</span>
+      <span class="pill" id="badge-sha">Asset SHA-256: unverified</span>
+      <span class="pill" id="badge-hub">Mode: Offline Local Sandbox</span>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="primary" id="btn-boot">Verify SHA-256 &amp; Boot Linux Sandbox</button>
+      <button type="button" id="btn-connect-hub">Connect to Your Deepend Hub</button>
+      <button type="button" class="danger" id="btn-reset-opfs">Reset OPFS Disk</button>
+    </div>
+
+    <div class="local-loader" id="local-fallback" hidden>
+      <strong>Direct GitHub download blocked by browser CORS or offline mode?</strong>
+      <div class="muted">
+        Select locally downloaded <code>unkernel.tgz</code> and <code>alpine.erofs</code> files from
+        <code>pithings/unkernel@v0.3.0-261211-8c60aa6</code>. Both files are still SHA-256-verified against the pinned digests below before WASM instantiation.
+      </div>
+      <div class="actions" style="margin-top:4px;">
+        <label class="btn-link">Select unkernel.tgz<input id="file-tgz" type="file" accept=".tgz,.tar.gz" hidden></label>
+        <label class="btn-link">Select alpine.erofs<input id="file-erofs" type="file" accept=".erofs" hidden></label>
+        <button type="button" class="primary" id="btn-boot-local">Verify Local Files &amp; Boot</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Interactive Linux Sandbox Console</h2>
+    <pre class="console" id="vm-console" tabindex="0">Ready. Click "Verify SHA-256 &amp; Boot Linux Sandbox" to verify pinned unkernel assets and start Alpine Linux offline.
+</pre>
+    <form class="cmd-row" id="cmd-form">
+      <input id="cmd-input" type="text" placeholder="Run a command inside the sandbox (e.g. uname -a)" autocomplete="off" disabled>
+      <button type="submit" id="btn-run" disabled>Run</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Pinned Cryptographic Integrity (pithings/unkernel @ v0.3.0-261211-8c60aa6)</h2>
+    <div class="sha-list mono">
+      <div><strong>unkernel.tgz</strong> (Linux 7.4 GPL-2.0 WASM + MIT SDK): <code>8171889657a74a951d824f1bc9ab8b0347b3f124aa313a3cf4f6acd64ec75a74</code></div>
+      <div><strong>alpine.erofs</strong> (Alpine aarch64 rootfs): <code>562fe5903b78ff621cb06ba89c16a07a62eb951fbbad3a2873975a09541c28bc</code></div>
+      <div><strong>THIRD-PARTY.md</strong>: <code>3aaf44e8680f98a5c37918f47397b3b68a5ba426b5ccce21a059b04f7cc1dab4</code></div>
+    </div>
+  </section>
+
+  <footer>
+    Published from <a href="https://github.com/Blobicue/deepend-connect-releases">Blobicue/deepend-connect-releases</a> &middot;
+    <a href="./THIRD-PARTY.md">THIRD-PARTY.md</a> &middot;
+    <a href="./licenses/GPL-2.0.txt">GPL-2.0 License</a> &middot;
+    <a href="./licenses/UNKERNEL-MIT.txt">MIT SDK License</a>
+  </footer>
+</main>
+
+<dialog id="hub-dialog" aria-labelledby="hub-dialog-title">
+  <h2 id="hub-dialog-title">Connect to Your Deepend Hub</h2>
+  <p class="muted" style="margin:0;">
+    This public sandbox contains zero hardcoded hub addresses or private keys. Supply your own
+    Deepend Hub console origin (HTTPS) or public Hub Invite to open your authenticated hub VM directly.
+  </p>
+  <form id="hub-form" method="dialog">
+    <label class="field">
+      <span>Your Deepend Hub Console URL (HTTPS)</span>
+      <input id="hub-url-input" type="url" placeholder="https://console.your-hub.example:8490" autocomplete="off">
+    </label>
+    <label class="field">
+      <span>Optional Public Hub Invite (<code>deepend-invite:v1:...</code>)</span>
+      <textarea id="hub-invite-input" rows="3" placeholder="Paste your public invite (zero secrets) to validate its hub metadata"></textarea>
+    </label>
+    <div id="hub-status" class="muted" style="margin-top:10px;"></div>
+    <div class="actions">
+      <button type="submit" class="primary" id="btn-hub-apply">Validate &amp; Apply</button>
+      <button type="button" id="btn-hub-close">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="./vm-shell.js" defer></script>
+</body>
+</html>
